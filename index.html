@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  
+  <!-- iOS ホーム画面用 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="お得比較">
+  <meta name="theme-color" content="#007AFF">
+  
+  <title>お得比較ツール</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      max-width: 480px;
+      margin: 20px auto;
+      padding: 16px;
+      background: #f5f5f5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    h1 {
+      font-size: 1.4rem;
+      text-align: center;
+      margin-bottom: 20px;
+      color: #333;
+    }
+    .item {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .item input {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      background: #fff;
+      -webkit-appearance: none;
+      box-sizing: border-box;
+    }
+    .item input:focus {
+      border-color: #007AFF;
+      outline: none;
+    }
+    .item label {
+      width: 36px;
+      font-size: 15px;
+      color: #555;
+      text-align: center;
+      font-weight: bold;
+    }
+    button {
+      width: 100%;
+      padding: 16px;
+      font-size: 18px;
+      background: #007AFF;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      margin-top: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 6px rgba(0, 122, 255, 0.2);
+    }
+    button:active {
+      background: #0056b3;
+      transform: scale(0.98);
+    }
+    #result {
+      margin-top: 24px;
+      background: white;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    .result-item {
+      padding: 14px 12px;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-sizing: border-box;
+    }
+    .result-item:last-child {
+      border-bottom: none;
+    }
+    .best {
+      background: #e8f5e9;
+      border-radius: 10px;
+      font-weight: bold;
+      color: #2e7d32;
+      border: 1px solid #a5d6a7;
+    }
+    .unit {
+      font-size: 0.9em;
+      color: #666;
+    }
+    .best .unit {
+      color: #2e7d32;
+    }
+    .error {
+      color: #d32f2f;
+      text-align: center;
+      padding: 10px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>どれが一番お得？</h1>
+
+  <div id="inputs"></div>
+
+  <button onclick="calculate()">計算する</button>
+
+  <div id="result"></div>
+
+  <script>
+    const inputsDiv = document.getElementById('inputs');
+    for (let i = 1; i <= 5; i++) {
+      const div = document.createElement('div');
+      div.className = 'item';
+      
+      // type="tel" と inputmode="numeric" の組み合わせでモバイル環境での半角テンキーを強力に固定します
+      div.innerHTML = `
+        <label>${i}</label>
+        <input type="tel" id="vol${i}" placeholder="量" inputmode="numeric" pattern="[0-9]*" oninput="cleanInput(this)">
+        <input type="tel" id="price${i}" placeholder="価格" inputmode="numeric" pattern="[0-9]*" oninput="cleanInput(this)">
+      `;
+      inputsDiv.appendChild(div);
+    }
+
+    // 全角数字を半角に自動変換し、数字とドット以外の不要な文字を除去する関数
+    function cleanInput(el) {
+      let val = el.value;
+      // 全角数字を半角に変換
+      val = val.replace(/[０-９]/g, function(s) {
+        return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+      });
+      // 数字と小数点以外を除去
+      val = val.replace(/[^0-9.]/g, '');
+      // 小数点が複数入ってしまった場合は2つ目以降を削除
+      const parts = val.split('.');
+      if (parts.length > 2) {
+        val = parts[0] + '.' + parts.slice(1).join('');
+      }
+      el.value = val;
+    }
+
+    function calculate() {
+      const items = [];
+      for (let i = 1; i <= 5; i++) {
+        const vol = parseFloat(document.getElementById(`vol${i}`).value);
+        const price = parseFloat(document.getElementById(`price${i}`).value);
+        if (!isNaN(vol) && !isNaN(price) && vol > 0 && price >= 0) {
+          items.push({
+            index: i,
+            vol,
+            price,
+            unit: price / vol
+          });
+        }
+      }
+
+      const resultDiv = document.getElementById('result');
+
+      if (items.length === 0) {
+        resultDiv.innerHTML = '<p class="error">有効な量と価格を入力してください</p>';
+        return;
+      }
+
+      const best = items.reduce((a, b) => a.unit < b.unit ? a : b);
+
+      let html = '';
+      items.forEach(item => {
+        const isBest = item === best;
+        html += `
+          <div class="result-item ${isBest ? 'best' : ''}">
+            <div>
+              ${item.index}番：${item.vol} / ${item.price}円
+              ${isBest ? ' ← 一番お得！' : ''}
+            </div>
+            <div class="unit">
+              ${item.unit.toFixed(4)} 円/単位
+            </div>
+          </div>
+        `;
+      });
+
+      resultDiv.innerHTML = html;
+    }
+  </script>
+</body>
+</html>
