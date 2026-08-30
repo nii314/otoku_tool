@@ -53,21 +53,39 @@
       text-align: center;
       font-weight: bold;
     }
+    /* ボタンを横並びにするための枠 */
+    .button-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+    }
     button {
-      width: 100%;
+      flex: 1;
       padding: 16px;
       font-size: 18px;
-      background: #007AFF;
       color: white;
       border: none;
       border-radius: 12px;
-      margin-top: 16px;
       font-weight: 600;
       cursor: pointer;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    /* 計算ボタン（青） */
+    .btn-calc {
+      background: #007AFF;
       box-shadow: 0 4px 6px rgba(0, 122, 255, 0.2);
     }
-    button:active {
+    .btn-calc:active {
       background: #0056b3;
+      transform: scale(0.98);
+    }
+    /* クリアボタン（グレー） */
+    .btn-clear {
+      background: #8e8e93;
+      box-shadow: 0 4px 6px rgba(142, 142, 147, 0.2);
+    }
+    .btn-clear:active {
+      background: #636366;
       transform: scale(0.98);
     }
     #result {
@@ -76,6 +94,8 @@
       border-radius: 14px;
       padding: 16px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      /* 初期状態（結果がないとき）は枠線を非表示にする */
+      display: none;
     }
     .result-item {
       padding: 14px 12px;
@@ -115,7 +135,11 @@
 
   <div id="inputs"></div>
 
-  <button onclick="calculate()">計算する</button>
+  <!-- ボタンを2つ横並びに配置 -->
+  <div class="button-group">
+    <button class="btn-clear" onclick="clearAll()">クリア</button>
+    <button class="btn-calc" onclick="calculate()">計算する</button>
+  </div>
 
   <div id="result"></div>
 
@@ -125,7 +149,6 @@
       const div = document.createElement('div');
       div.className = 'item';
       
-      // type="tel" と inputmode="numeric" の組み合わせでモバイル環境での半角テンキーを強力に固定します
       div.innerHTML = `
         <label>${i}</label>
         <input type="tel" id="vol${i}" placeholder="量" inputmode="numeric" pattern="[0-9]*" oninput="cleanInput(this)">
@@ -134,19 +157,15 @@
       inputsDiv.appendChild(div);
     }
 
-    // 全角数字を半角に自動変換し、数字とドット以外の不要な文字を除去する関数
     function cleanInput(el) {
       let val = el.value;
-      // 全角数字を半角に変換
       val = val.replace(/[０-９]/g, function(s) {
         return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
       });
-      // 数字と小数点以外を除去
       val = val.replace(/[^0-9.]/g, '');
-      // 小数点が複数入ってしまった場合は2つ目以降を削除
       const parts = val.split('.');
       if (parts.length > 2) {
-        val = parts[0] + '.' + parts.slice(1).join('');
+        val = parts + '.' + parts.slice(1).join('');
       }
       el.value = val;
     }
@@ -167,6 +186,7 @@
       }
 
       const resultDiv = document.getElementById('result');
+      resultDiv.style.display = 'block'; // 結果枠を表示
 
       if (items.length === 0) {
         resultDiv.innerHTML = '<p class="error">有効な量と価格を入力してください</p>';
@@ -192,6 +212,19 @@
       });
 
       resultDiv.innerHTML = html;
+    }
+
+    // すべての入力と計算結果をリセットする関数
+    function clearAll() {
+      // 1〜5番の入力を空にする
+      for (let i = 1; i <= 5; i++) {
+        document.getElementById(`vol${i}`).value = '';
+        document.getElementById(`price${i}`).value = '';
+      }
+      // 計算結果のエリアを空にして非表示にする
+      const resultDiv = document.getElementById('result');
+      resultDiv.innerHTML = '';
+      resultDiv.style.display = 'none';
     }
   </script>
 </body>
